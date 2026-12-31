@@ -1974,7 +1974,7 @@ $('resetBtn').onclick = () => {
 
 /* ── 저장 · 동기화 ── */
 /* ?r=45&s=보험업법&n=1 — 교재의 '이 절에서 출제된 기출' 에서 넘어온 요청 */
-function jumpTo() {
+function jumpFromUrl() {
   const u = new URLSearchParams(location.search);
   const r = u.get('r'), sj = u.get('s'), n = u.get('n');
   if (!r || !sj || !n) return null;
@@ -2419,7 +2419,7 @@ function fillSelects() {
   await load();
   const u0 = new URLSearchParams(location.search);
   const linked = u0.get('r') && u0.get('s') && u0.get('n');   // 교재에서 넘어온 딥링크가 우선
-  const miss = jumpTo();
+  const miss = jumpFromUrl();
   if (!linked && resumeLast()) {
     const lb = lastLabel();
     if (lb) setTimeout(() => toast('이어서 풀기 · ' + lb), 500);

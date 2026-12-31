@@ -19,6 +19,12 @@ binding = "DB"
 database_name = "sonhaesajeongsa-db"
 database_id = "b0a295e4-b14b-43ea-b114-d8baafd5fcd4"
 
+# 카카오톡 알림 연결 정보(kakao_link)만 읽고 보낸 결과를 적는다 — 공인중개사 워커와 한 벌을 함께 쓴다
+[[d1_databases]]
+binding = "HUBDB"
+database_name = "gonginjunggaesa-db"
+database_id = "cb96ae90-dac1-4966-85dd-60038b05caea"
+
 [[kv_namespaces]]
 binding = "KV"
 id = "14122c15b6a5494a8153b8046eca615f"

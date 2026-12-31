@@ -11,6 +11,7 @@
  *
  * 정적 파일(public/*)은 ASSETS 바인딩이 서빙하고, 여기서는 /api/* 만 처리한다.
  */
+import { kakaoAlert, kakaoMailTo } from './kakao.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -112,8 +113,9 @@ async function sendEmail(env, to, subject, html) {
 /* 관리자에게 보내는 알림 메일. 받을 주소는 secret ADMIN_ALERT_TO 에 둔다
    (콤마로 여러 개). 설정하지 않으면 문의 주소로 보낸다. */
 function adminAlertHtml(title, rows) {
+  const e = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const tr = rows.map(([k, v]) =>
-    `<tr><td style="padding:6px 14px 6px 0;color:#66788e">${k}</td><td><b>${v}</b></td></tr>`).join('');
+    `<tr><td style="padding:6px 14px 6px 0;color:#66788e">${e(k)}</td><td><b>${e(v)}</b></td></tr>`).join('');
   return `<div style="max-width:520px;margin:0 auto;font-family:'Malgun Gothic',Apple SD Gothic Neo,sans-serif;color:#1c2430;line-height:1.7">
       <h2 style="color:#0b57c9">${title}</h2>
       <table style="border-collapse:collapse;margin:14px 0">${tr}</table>
@@ -124,9 +126,11 @@ function adminAlertHtml(title, rows) {
 async function notifyAdmins(env, subject, html) {
   const list = String(env.ADMIN_ALERT_TO || CONTACT_EMAIL)
     .split(',').map(x => x.trim()).filter(Boolean);
-  for (const to of list) {
-    try { await sendEmail(env, to, subject, html); } catch (e) {}
-  }
+  const ask = /입금확인 요청/.test(subject);          // 카카오톡으로는 입금확인 요청만 알린다(연결 정보는 공인중개사 DB 에 한 벌만 둔다)
+  if (ask) { const m = await kakaoMailTo(env.HUBDB); if (m && !list.includes(m)) list.push(m); }
+  const jobs = [(async () => { for (const to of list) { try { await sendEmail(env, to, subject, html); } catch (e) {} } })()];
+  if (ask) jobs.push(kakaoAlert(env.HUBDB, subject.replace(/^\[스마트 YOU\]\s*/, ''), '토스뱅크 입금 내역을 확인하고 승인하세요.'));
+  await Promise.allSettled(jobs);
 }
 
 function notifyText(kind, email, until, code) {
