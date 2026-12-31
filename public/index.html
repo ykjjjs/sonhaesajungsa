@@ -936,6 +936,7 @@ main{padding:var(--sp-5) 0}
 
 <div class="toast" id="toast">저장됨</div>
 
+<script src="./back.js?v=20261231"></script><script>window.SYBack=window.SYBack||{use:function(){},ready:function(){}}</script>
 <script>
 /* ══════════════════════════════════════════════════════════════
    데이터 — CONTENT[연도][교시][과목] = [문항…]
@@ -2391,6 +2392,47 @@ function fillSelects() {
   $('selSubject').innerHTML = '<option value="all">과목 전체</option>' +
     SUBJECTS.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
 }
+/* ══ 휴대폰 뒤로 가기(<) ═════════════════════════════════════
+   열린 창 → 앞에서 보던 문항·화면 순서로 돌아간다. 들어오기 전(안내·로그인) 화면은 g:1 로 구분한다. */
+const inApp = () => !!(S.token || S.local);
+SYBack.use({
+  view() {
+    if (!inApp()) {
+      if ($('authOv').classList.contains('on')) return { g: 1, s: 'auth' };
+      return $('gg-ov').hidden ? null : { g: 1, s: $('gg-back') ? 'legal' : 'landing' };
+    }
+    if (!BANK.length) return null;
+    if (S.view !== 'quiz') return { m: S.view };
+    const q = list()[S.pos];
+    return { m: 'quiz', y: S.year, j: S.subject, d: S.mode, q: q ? q.id : null };
+  },
+  show(v) {
+    if (v.g) {
+      if (inApp() || v.s !== 'landing') return false;
+      closeAuth(); showLanding(false); return true;
+    }
+    if (!inApp()) return false;
+    if (v.m !== 'quiz') { S.view = v.m; render(); return true; }
+    const old = [S.year, S.subject, S.mode, S.pin];
+    S.year = v.y; S.subject = v.j; S.mode = v.d; S.pin = v.q;      // 채점해서 목록에서 빠진 문항도 다시 볼 수 있게
+    const i = list().findIndex(x => x.id === v.q);
+    if (i < 0) { [S.year, S.subject, S.mode, S.pin] = old; return false; }
+    S.view = 'quiz'; S.pos = i;
+    $('selYear').value = v.y; $('selSubject').value = v.j; $('selMode').value = v.d;
+    render(); return true;
+  },
+  layers() {
+    const on = id => ($(id).classList.contains('on') ? 1 : 0);
+    return inApp() ? on('payOv') + on('authOv') + ($('gg-ov').hidden ? 0 : $('gg-back') ? 2 : 1) : 0;
+  },
+  close() {
+    if ($('payOv').classList.contains('on')) closePay();
+    else if ($('authOv').classList.contains('on')) closeAuth();
+    else if ($('gg-back')) $('gg-back').click();
+    else ggHide();
+  },
+});
+
 (async function init() {
   initTheme();
   setAuthMode('login');
@@ -2401,7 +2443,7 @@ function fillSelects() {
   else if (localOnly || offline) { S.local = true; }
   who();
 
-  if (!S.token && !S.local) { showLanding(false); }
+  if (!S.token && !S.local) { showLanding(false); SYBack.ready(); }
   if (S.token) {
     try {
       const r = await fetch(API + '/me', {
@@ -2435,6 +2477,7 @@ function fillSelects() {
   }
   // 결제 대기 중이면 창을 다시 열 때 한 번 확인해 준다
   if (S.token && !S.paid && !S.local) setTimeout(() => refreshMe(true), 1500);
+  SYBack.ready();
 })();
 </script>
 </body>

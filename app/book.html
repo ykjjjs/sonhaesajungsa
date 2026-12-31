@@ -422,6 +422,7 @@ mark{background:rgba(62,155,255,.28);color:var(--tx);border-radius:3px;padding:0
 
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 
+<script src="./back.js?v=20261231"></script><script>window.SYBack=window.SYBack||{use:function(){},ready:function(){}}</script>
 <script>
 const FREE = __FREE__;          // 결제 전 배포본: 무료 장만 본문이 든 교재 (미리보기본은 null)
 let FREE_MODE = false;          // 무료 범위로 보고 있는가
@@ -964,6 +965,14 @@ function openFree(){
   render();
 }
 
+/* 휴대폰 뒤로 가기(<): 상세창 → 절 → 장 → 교재 첫 화면 순서로 돌아간다 */
+SYBack.use({
+  view: () => ({ j: st.subj, v: st.view, c: st.ci, s: st.si }),
+  show: v => { if (v.g || !BOOK[v.j]) return false; go({ subj: v.j, view: v.v, ci: v.c, si: v.s }); return true; },
+  layers: () => ($('ov').classList.contains('on') ? 1 : 0),
+  close: closeSheet,
+});
+
 (async function boot(){
   if (BOOK && Object.keys(BOOK).length) {          // 내장본 — 그대로 연다
     deepLink();
@@ -993,7 +1002,7 @@ function openFree(){
     deepLink();
     render();
   } catch (e) { gateScreen('fail', e.message); }
-})();
+})().finally(SYBack.ready);
 </script>
 </body>
 </html>

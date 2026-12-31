@@ -249,6 +249,7 @@ textarea::placeholder{color:var(--tx5)}
   2차는 논술형이어서 공식 정답이 공개되지 않는다.
 </footer>
 
+<script src="./back.js?v=20261231"></script><script>window.SYBack=window.SYBack||{use:function(){},ready:function(){}}</script>
 <script>
 const EXAM2 = __EXAM2__;
 const FREE_ROUND2 = __FREE_ROUND2__;
@@ -897,7 +898,16 @@ async function loadFull() {
   const ss = subjects(state.track, state.round);
   state.subject = ss.includes(u.get('s')) ? u.get('s') : ss[0];
   draw();
-  loadFull();
+
+  /* 휴대폰 뒤로 가기(<): 앞에서 고른 종목·회차·과목으로 돌아간다 */
+  SYBack.use({
+    view: () => ({ t: state.track, r: state.round, s: state.subject }),
+    show: v => {
+      if (v.g || !EXAM2.some(p => p.track === v.t && p.round === v.r && p.subject === v.s)) return false;
+      state.track = v.t; state.round = v.r; state.subject = v.s; draw(); return true;
+    },
+  });
+  loadFull().finally(SYBack.ready);
 })();
 </script>
 </body>
