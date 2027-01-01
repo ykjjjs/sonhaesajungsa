@@ -31,7 +31,7 @@
 
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--tx2);font-family:var(--f);font-size:16px;
+body{overflow-wrap:break-word;background:var(--bg);color:var(--tx2);font-family:var(--f);font-size:16px;
   line-height:1.65;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;
   padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 button,input,select{font-family:inherit;font-size:inherit;color:inherit}
@@ -119,6 +119,7 @@ main{padding:var(--sp-5) 0}
   min-height:44px;word-break:keep-all;
   transition:border-color .18s var(--ease),background .18s var(--ease),color .18s var(--ease),transform .18s var(--ease)}
 .opt:hover:not(:disabled){border-color:var(--lift);color:var(--tx);transform:translateY(-1px)}
+.opt > span:not(.n){min-width:0}
 .opt .n{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--edge);
   display:grid;place-items:center;font-family:var(--m);font-size:11.5px;color:var(--tx4);margin-top:1px;
   transition:border-color .18s var(--ease),color .18s var(--ease),background .18s var(--ease)}
@@ -692,7 +693,8 @@ main{padding:var(--sp-5) 0}
       @keyframes ggBizShine{from{background-position:180% 0}to{background-position:-120% 0}}
       @media (prefers-reduced-motion:reduce){.gg-biz-hero .m{animation:none;background-position:50% 0}}
       .gg-biz-line{margin:13px auto 2px;padding-top:11px;border-top:1px solid #24333f;
-        text-align:center;font-size:10.5px;line-height:1.65;color:#8494a8;white-space:nowrap;overflow:hidden}
+        text-align:center;font-size:11px;line-height:1.75;color:#8494a8}
+      .gg-biz-line span{display:inline-block;max-width:100%}
       .gg-legal{max-height:46vh;overflow-y:auto;font-size:13px;line-height:1.7;color:#cdd8e2;
         background:#0f1720;border:1px solid #24333f;border-radius:10px;padding:14px 16px;margin:6px 0 16px}
       .gg-legal h4{margin:14px 0 4px;font-size:13.5px;color:#ffd36b}
@@ -2222,7 +2224,7 @@ function showLanding(reopen) {
       <span class="m">쥬디 피피뷰 (Judy PDF PT View)</span><span class="s">|</span><span class="m">사업자등록번호 153-41-01489</span>
     </div>
     <div class="gg-foot">본 웹서비스의 모든 자료·데이터베이스는 관련 법령에 의해 보호받습니다. 매크로·봇 등 자동화 프로그램을 이용한 무단 수집(크롤링)·상업적 재가공·비정상 트래픽 유발 등 서비스의 정상적 운영을 방해하는 행위는 <b>정보통신망법 제48조 및 저작권법 제93조</b>에 의거 엄격히 금지되며, 위반 시 민·형사상의 책임을 질 수 있습니다. 또한 본 저작물은 한국산업인력공단에서 공공누리 제1유형으로 개방한 자료입니다. 2차 시험은 공식 정답이 공개되지 않아 모범답안은 <b>자체 작성</b>한 것입니다.</div>
-    <div class="gg-biz-line">상호 쥬디 피피뷰 (Judy PDF PT View) · 사업자등록번호 153-41-01489 · 업태 정보통신업 · 종목 응용 소프트웨어 개발 및 공급업</div>`, reopen);
+    <div class="gg-biz-line"><span>상호 쥬디 피피뷰 (Judy PDF PT View) ·</span> <span>사업자등록번호 153-41-01489 ·</span> <span>업태 정보통신업 ·</span> <span>종목 응용 소프트웨어 개발 및 공급업</span></div>`, reopen);
 
   bindLegal(showLanding);
   $('gg-signup').onclick = () => { if (!ggAgreed()) return; ggHide(); setAuthMode('signup'); openAuth(); };
@@ -2233,14 +2235,6 @@ function showLanding(reopen) {
     store.set('sonsa:local', true);          // 2차 화면도 같은 저장소를 본다
     location.href = './exam2.html';
   };
-  /* 사업자 한 줄이 넘치면 글자를 줄여 한 줄에 맞춘다 (공인중개사 랜딩과 같은 처리) */
-  const b = document.querySelector('#gg-ov .gg-biz-line');
-  if (b) {
-    let fs = 10.5; b.style.fontSize = fs + 'px';
-    for (let i = 0; i < 48 && b.scrollWidth > b.clientWidth && fs > 6; i++) {
-      fs -= 0.25; b.style.fontSize = fs + 'px';
-    }
-  }
 }
 $('ggClose').onclick = ggHide;
 $('brandBtn').onclick = () => showLanding(true);
