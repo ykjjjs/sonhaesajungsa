@@ -241,7 +241,7 @@ textarea::placeholder{color:var(--tx5)}
 
 <main class="wrap" id="main"></main>
 
-<script src="./back.js?v=20261231"></script><script>window.SYBack=window.SYBack||{use:function(){},ready:function(){}}</script>
+<script src="./back.js?v=20261231"></script><script src="./sync.js?v=20270101"></script><script>window.SYSync=window.SYSync||{clone:function(v){return JSON.parse(JSON.stringify(v))},typing:function(){return false},keys:function(){return{start:function(){},stop:function(){}}},exam:function(o){var c={state:'ok',rev:0,seed:function(){},start:function(){},stop:function(){},sync:function(p){if(p||!o.token())return Promise.resolve();return fetch(o.url+'/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:o.token(),state:o.read()})}).then(function(r){c.state=r.ok?'ok':'wait'},function(){c.state='wait'})}};return c}}</script><script>window.SYBack=window.SYBack||{use:function(){},ready:function(){}}</script>
 <script>
 const EXAM2 = __EXAM2__;
 const FREE_ROUND2 = __FREE_ROUND2__;
@@ -880,6 +880,16 @@ async function loadFull() {
     }
   } catch (e) { /* 네트워크 실패 — 내장된 무료 회차로 이어 간다 */ }
 }
+
+/* ── 다른 기기와 맞추기 — 쓴 답안·점수·힌트(sync.js). 쓰는 중이거나 시계가 돌면 화면을 건드리지 않는다 ── */
+(function () {
+  const me = auth(); if (!me || !me.token || location.protocol === 'file:') return;
+  SYSync.keys({ name: 'essay', url: API, token: () => me.token, email: () => me.email,
+    keys: { draft: { k: 'sonsa2.draft', d: {} }, score: { k: 'sonsa2.score', d: {} }, hint: { k: 'sonsa2.hint', d: {} } },
+    rule: (at, b, l, r) => at[0] === 'draft' && at.length === 2 && l && r ? SYSync.bothText(l, r)
+      : at[0] === 'hint' && at.length === 2 && l && r ? Math.max(l, r) : at[0] === 'score' && at.length === 2 ? l || r : undefined,
+    idle: () => !tick && !SYSync.typing(), onChange: () => { const y = scrollY; draw(); scrollTo(0, y); } }).start();
+})();
 
 /* ── 시작 ── */
 (function () {

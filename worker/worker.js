@@ -11,6 +11,7 @@
  *
  * 정적 파일(public/*)은 ASSETS 바인딩이 서빙하고, 여기서는 /api/* 만 처리한다.
  */
+import { handleBox, readBox, writeBox, dropBoxes } from './box.js';
 import { kakaoAlert, kakaoMailTo } from './kakao.js';
 
 const CORS = {
@@ -390,15 +391,23 @@ async function handleApi(request, env, path) {
     if (!u) return err('세션이 만료되었습니다.', 401);
     const s = JSON.stringify(body.state || {});
     if (s.length > MAX_STATE) return err('저장 용량을 초과했습니다.', 413);
-    await env.KV.put('state:' + u.email, s);
-    return json({ ok: true });
+    // 기기 여러 대가 서로 덮지 않게 몇 번째 저장인지(rev)를 견준다. 예전에 KV 에 둔 기록은 처음 저장할 때 이리로 옮겨 온다
+    const rev = await writeBox(env, u.email, 'exam', s, body.base);
+    if (rev) return json({ ok: true, rev });
+    const now = await readBox(env, u.email, 'exam');
+    return json({ rev: now ? now.rev : 0, state: now ? JSON.parse(now.v) : null }, 409);
   }
   if (path === '/load') {
     const u = await userByToken(env, body.token);
     if (!u) return err('세션이 만료되었습니다.', 401);
-    const raw = await env.KV.get('state:' + u.email);
-    return rawJson('{"state":' + (raw || 'null') + '}');
+    const now = await readBox(env, u.email, 'exam');
+    if (now && body.rev === now.rev) return json({ rev: now.rev });      // 기기가 본 뒤로 달라진 것이 없다
+    const raw = now ? now.v : await env.KV.get('state:' + u.email);
+    return rawJson('{"rev":' + (now ? now.rev : 0) + ',"state":' + (raw || 'null') + '}');
   }
+
+  /* ── 기기끼리 이어 보기 — 교재에서 읽은 절과 2차 답안 ── */
+  if (path.startsWith('/box/')) return handleBox(env, path, body, { json, err }, ['book', 'essay']);
 
   /* ── 전체 콘텐츠 (이용권 필요) ── */
   if (path === '/content') {
@@ -484,6 +493,7 @@ async function handleApi(request, env, path) {
       env.DB.prepare(`DELETE FROM payments WHERE email IN (${marks})`).bind(...emails),
       env.DB.prepare(`DELETE FROM users    WHERE email IN (${marks})`).bind(...emails),
     ]);
+    await dropBoxes(env, emails);
     await Promise.all(emails.map(e => env.KV.delete('state:' + e)));  // 풀이 기록도 함께
     return json({ ok: true, n: emails.length });
   }

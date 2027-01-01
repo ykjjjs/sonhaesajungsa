@@ -430,7 +430,7 @@ mark{background:rgba(62,155,255,.28);color:var(--tx);border-radius:3px;padding:0
 
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 
-<script src="./back.js?v=20261231"></script><script>window.SYBack=window.SYBack||{use:function(){},ready:function(){}}</script>
+<script src="./back.js?v=20261231"></script><script src="./sync.js?v=20270101"></script><script>window.SYSync=window.SYSync||{clone:function(v){return JSON.parse(JSON.stringify(v))},typing:function(){return false},keys:function(){return{start:function(){},stop:function(){}}},exam:function(o){var c={state:'ok',rev:0,seed:function(){},start:function(){},stop:function(){},sync:function(p){if(p||!o.token())return Promise.resolve();return fetch(o.url+'/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:o.token(),state:o.read()})}).then(function(r){c.state=r.ok?'ok':'wait'},function(){c.state='wait'})}};return c}}</script><script>window.SYBack=window.SYBack||{use:function(){},ready:function(){}}</script>
 <script>
 const FREE = __FREE__;          // 결제 전 배포본: 무료 장만 본문이 든 교재 (미리보기본은 null)
 let FREE_MODE = false;          // 무료 범위로 보고 있는가
@@ -1011,7 +1011,14 @@ SYBack.use({
     deepLink();
     render();
   } catch (e) { gateScreen('fail', e.message); }
-})().finally(SYBack.ready);
+})().finally(() => { SYBack.ready(); startSync(); });
+/* 다른 기기와 맞추기 — 읽은 절·보강 표시(sync.js) */
+function startSync(){
+  const me = store.get('sonsa:auth'); if (!me || !me.token || location.protocol === 'file:') return;
+  SYSync.keys({ name: 'book', url: location.pathname.replace(/\/[^/]*$/, '') + '/api', token: () => me.token, email: () => me.email,
+    keys: { read: { k: 'sonsa:book:read', d: [] }, fix: { k: 'sonsa:fix', d: {} } },
+    onChange: () => { readSet = new Set(store.get('sonsa:book:read') || []); if (!BOOK[st.subj]) return; const y = scrollY; render(); scrollTo(0, y); } }).start();
+}
 </script>
 </body>
 </html>

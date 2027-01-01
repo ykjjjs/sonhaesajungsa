@@ -49,3 +49,10 @@ CREATE TABLE IF NOT EXISTS deposits (
   created       INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_deposits_created ON deposits(created);
+
+-- 기기끼리 이어 보기 — 계정마다 이름 붙은 칸 하나에 글 한 덩이(worker/box.js 가 처음 쓸 때 만든다).
+-- exam 1차 풀이 · book 교재에서 읽은 절 · essay 2차 답안
+CREATE TABLE IF NOT EXISTS user_box (
+  email TEXT NOT NULL, box TEXT NOT NULL, v TEXT NOT NULL, rev INTEGER NOT NULL, updated INTEGER NOT NULL,
+  PRIMARY KEY (email, box)
+);

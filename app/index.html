@@ -940,7 +940,7 @@ main{padding:var(--sp-5) 0}
 
 <div class="toast" id="toast">저장됨</div>
 
-<script src="./back.js?v=20261231"></script><script>window.SYBack=window.SYBack||{use:function(){},ready:function(){}}</script>
+<script src="./back.js?v=20261231"></script><script src="./sync.js?v=20270101"></script><script>window.SYSync=window.SYSync||{clone:function(v){return JSON.parse(JSON.stringify(v))},typing:function(){return false},keys:function(){return{start:function(){},stop:function(){}}},exam:function(o){var c={state:'ok',rev:0,seed:function(){},start:function(){},stop:function(){},sync:function(p){if(p||!o.token())return Promise.resolve();return fetch(o.url+'/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:o.token(),state:o.read()})}).then(function(r){c.state=r.ok?'ok':'wait'},function(){c.state='wait'})}};return c}}</script><script>window.SYBack=window.SYBack||{use:function(){},ready:function(){}}</script>
 <script>
 /* ══════════════════════════════════════════════════════════════
    데이터 — CONTENT[연도][교시][과목] = [문항…]
@@ -2000,6 +2000,14 @@ function toast(msg) {
 function snapshot() {
   return { sel: S.sel, seen: S.seen, note: S.note, star: S.star, last: S.last, day: S.day, v: 4 };
 }
+/* 다른 기기와 맞추기 — 두 기기에서 따로 푼 것을 서로 덮지 않고 합친다(sync.js) */
+const cloud = SYSync.exam({ url: API, token: () => (S.local ? '' : S.token || ''), idle: () => !SYSync.typing(),
+  read: () => SYSync.clone(snapshot()), write: d => { applyState(d); render(); } });
+const essay = SYSync.keys({ name: 'essay', url: API, token: () => (S.local ? '' : S.token || ''), email: () => S.email || '',
+    keys: { draft: { k: 'sonsa2.draft', d: {} }, score: { k: 'sonsa2.score', d: {} }, hint: { k: 'sonsa2.hint', d: {} } },
+    rule: (at, b, l, r) => at[0] === 'draft' && at.length === 2 && l && r ? SYSync.bothText(l, r)
+      : at[0] === 'hint' && at.length === 2 && l && r ? Math.max(l, r) : at[0] === 'score' && at.length === 2 ? l || r : undefined,
+    onChange: () => { if (S.view === 'plan') { const y = scrollY; render(); scrollTo(0, y); } } });
 async function save(quiet) {
   const data = snapshot();
   if (S.local || !S.token) {
@@ -2008,11 +2016,8 @@ async function save(quiet) {
     S.dirty = false; return;
   }
   try {
-    const r = await fetch(API + '/save', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: S.token, state: data }),
-    }).then(r => r.json());
-    if (r.error) throw new Error(r.error);
+    await cloud.sync(false);
+    if (cloud.state !== 'ok') throw new Error(cloud.err);
     if (!quiet) toast('계정에 저장됨');
     S.dirty = false;
   } catch (e) {
@@ -2034,6 +2039,7 @@ async function load() {
       body: JSON.stringify({ token: S.token }),
     }).then(r => r.json());
     if (r.state) applyState(r.state);
+    if (!r.error) { cloud.seed(r.rev, snapshot()); cloud.start(); essay.start(); }
   } catch (e) { applyState(store.get('sonsa:state')); }
 }
 window.addEventListener('beforeunload', () => { if (S.dirty) save(true); });
@@ -2049,7 +2055,7 @@ function who() {
   } else if (S.email) {
     b.innerHTML = `<span class="dot"></span>${esc(S.email)} <button class="btn sm" id="logoutBtn" type="button" style="margin-left:8px">로그아웃</button>`;
     $('logoutBtn').onclick = () => {
-      S.token = S.email = null; store.del('sonsa:auth'); openAuth();
+      cloud.stop(); essay.stop(); S.token = S.email = null; store.del('sonsa:auth'); openAuth();
     };
   } else b.innerHTML = '';
   licBadge();
