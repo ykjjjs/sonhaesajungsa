@@ -210,8 +210,6 @@ textarea::placeholder{color:var(--tx5)}
 .locked b{display:block;color:var(--tx2);font-size:16px;font-weight:800;margin-bottom:6px}
 .locked a{color:var(--sap2);font-weight:700;text-decoration:none}
 
-.foot{padding:34px 0 20px;font-size:12.5px;color:var(--tx5);line-height:1.8;
-  border-top:1px solid var(--edge);margin-top:34px}
 @media(max-width:640px){
   body{font-size:16px}
   .q{padding:15px 14px 12px}
@@ -242,12 +240,6 @@ textarea::placeholder{color:var(--tx5)}
 </header>
 
 <main class="wrap" id="main"></main>
-
-<footer class="wrap foot">
-  손해사정사 제2차 시험문제는 보험개발원이 공개한 원본을 옮긴 것이다.
-  모범답안은 이 서비스가 직접 작성한 것으로, 시행처의 공식 정답이 아니다.
-  2차는 논술형이어서 공식 정답이 공개되지 않는다.
-</footer>
 
 <script src="./back.js?v=20261231"></script><script>window.SYBack=window.SYBack||{use:function(){},ready:function(){}}</script>
 <script>
@@ -709,7 +701,7 @@ function qCard(p, q) {
   const model = document.createElement('div');
   model.className = q.a ? 'model' : 'none';
   if (q.a) {
-    let html = '<div class="mtag">모범답안</div>';
+    let html = '<div class="mtag">모범답안 (스마트 YOU 작성, 공식 정답 아님)</div>';
     if (q.a.plan) html += '<div class="plan">' + esc(q.a.plan) + '</div>';
     html += '<div class="ans">' + (q.a.ans || '') + '</div>';
     if (q.a.law && q.a.law.length)
